@@ -59,7 +59,6 @@ atrium = call "atrium" { }; # Wayland multiseat display manager
   hdspeconf = call "hdspeconf" { };
   hypr-kdeconnect-fix = call "hypr-kdeconnect-fix" { };
   hyprqt6engine = call "hyprqt6engine" { };
-  irori = call "irori" { };
   linux-firmware-minimal = call "linux-firmware-minimal" { };
   llama-cpp-inkling = call "llama-cpp-inkling" { };
   matugen-themes = call "matugen-themes" { };

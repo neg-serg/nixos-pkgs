@@ -25,7 +25,6 @@ in
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
   hypr-kdeconnect-fix = pkgs.callPackage ./packages/hypr-kdeconnect-fix { };
   hyprqt6engine = pkgs.callPackage ./packages/hyprqt6engine { };
-  irori = pkgs.callPackage ./packages/irori { };
   joern = pkgs.callPackage ./packages/joern { };
   linux-firmware-minimal = pkgs.callPackage ./packages/linux-firmware-minimal { };
   llama-cpp-inkling = pkgs.callPackage ./packages/llama-cpp-inkling { };
