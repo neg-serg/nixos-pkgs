@@ -4,6 +4,7 @@
 let
   # The same wrapper the overlay applies (rust-pkgs lib/slim.nix).
   rustSlim = inputs.rust-pkgs.lib.slim;
+  iosevkaNeg = pkgs.neg.iosevka-neg;
 in
 {
   albumdetails = pkgs.callPackage ./packages/albumdetails { };
@@ -25,6 +26,12 @@ in
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
   hypr-kdeconnect-fix = pkgs.callPackage ./packages/hypr-kdeconnect-fix { };
   hyprqt6engine = pkgs.callPackage ./packages/hyprqt6engine { };
+  iosevka-neg-normal = iosevkaNeg.normal;
+  iosevka-neg-quasi = iosevkaNeg.quasi;
+  iosevka-neg-prop = iosevkaNeg.prop;
+  iosevka-neg-nerd-font = iosevkaNeg.nerd-font;
+  iosevka-neg-nerd-font-quasi = iosevkaNeg.nerd-font-quasi;
+  iosevka-neg-nerd-font-prop = iosevkaNeg.nerd-font-prop;
   joern = pkgs.callPackage ./packages/joern { };
   linux-firmware-minimal = pkgs.callPackage ./packages/linux-firmware-minimal { };
   llama-cpp-inkling = pkgs.callPackage ./packages/llama-cpp-inkling { };

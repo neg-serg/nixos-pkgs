@@ -36,6 +36,8 @@ migrated
     // aurPorted
     // disableChecks
     // {
+      # Six custom Iosevka builds share the same private build plan.
+      iosevka-neg = final.callPackage ./packages/iosevka-neg { };
       rofi-config = final.callPackage ./packages/rofi-config { };
       raysession = prev.raysession.overrideAttrs (old: {
         postPatch = (old.postPatch or "") + ''
