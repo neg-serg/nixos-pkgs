@@ -28,6 +28,12 @@ rustPlatform.buildRustPackage rec {
     };
   };
 
+  # The upstream source still ships the vulnerable bytes 1.10.1 lock; the
+  # vendored dependencies come from the patched lock above.
+  postPatch = ''
+    cp ${./Cargo.lock} Cargo.lock
+  '';
+
   nativeBuildInputs = [
     pkg-config
     clang
