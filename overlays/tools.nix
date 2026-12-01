@@ -25,10 +25,6 @@ in
     # Music album metadata CLI (used by music-rename script)
     albumdetails = callPkg (packagesRoot + "/albumdetails") { };
 
-    # Pretty-printer library + CLI (ppinfo)
-    pretty_printer = callPkg (packagesRoot + "/pretty-printer") { };
-    "pretty-printer" = pretty_printer;
-
     # Better Shell History - Git-aware predictive terminal history tool
 
     # Trader Workstation (IBKR) packaged from upstream installer

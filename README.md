@@ -1,6 +1,6 @@
 # nixos-pkgs
 
-Standalone Nix flake packaging vendored packages from [neg-serg/nixos-config](https://github.com/neg-serg/nixos-config).
+Standalone Nix flake for reusable packages consumed by [neg-serg/nixos-config](https://github.com/neg-serg/nixos-config).
 
 ## Usage
 
@@ -20,17 +20,14 @@ Standalone Nix flake packaging vendored packages from [neg-serg/nixos-config](ht
 }
 ```
 
-## Updating
+## Ownership and updating
 
-```bash
-# After changing packages in nixos-config:
-cd /etc/nixos
-git subtree push --prefix=packages/ neg-pkgs main
+This repository is the only writable source for the recipes stored here. The host consumes
+`overlays.default`; do not synchronize copies in either direction with `git subtree`.
 
-# After updating packages in this repo:
-cd /etc/nixos
-git subtree pull --prefix=packages/ neg-pkgs main
-```
+After publishing a change, update the host's `neg-pkgs` input with `just bump-own` in
+`/etc/nixos`. The host owns its machine-specific overlays and fixes rather than keeping a second
+copy of a package recipe.
 
 ## Packages moved from /etc/nixos
 

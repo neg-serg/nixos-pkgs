@@ -44,7 +44,6 @@ in
   open-audio-analyzer = pkgs.callPackage ./packages/open-audio-analyzer { };
   oryx = pkgs.callPackage ./packages/oryx { };
   palettum = pkgs.callPackage ./packages/palettum { };
-  pretty-printer = pkgs.callPackage ./packages/pretty-printer { };
   proteinview = pkgs.callPackage ./packages/proteinview { };
   proxypilot = pkgs.callPackage ./packages/proxypilot { };
   pw-audioshare = rustSlim (pkgs.callPackage ./packages/pw-audioshare { });
