@@ -80,6 +80,7 @@ in
   topowall = rustSlim (pkgs.callPackage ./packages/topowall { });
   tuigram = pkgs.callPackage ./packages/tuigram { };
   uutils-sort = pkgs.callPackage ./packages/uutils-sort { };
+  vicinae = import ./packages/vicinae/override.nix pkgs;
   vivaldi-fixed = pkgs.callPackage ./packages/vivaldi { };
   vsncnn = pkgs.callPackage ./packages/vsncnn { };
   waves = pkgs.callPackage ./packages/waves { };
