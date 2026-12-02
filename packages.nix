@@ -5,6 +5,9 @@ let
   # The same wrapper the overlay applies (rust-pkgs lib/slim.nix).
   rustSlim = inputs.rust-pkgs.lib.slim;
   iosevkaNeg = pkgs.neg.iosevka-neg;
+  # Standalone callers deliberately use the same base package set on both sides.
+  # The NixOS host instead calls the helper with its module overlay's final/prev.
+  hyprlandPlugins = import ./packages/hyprland-plugins/overlay.nix pkgs pkgs;
 in
 {
   albumdetails = pkgs.callPackage ./packages/albumdetails { };
@@ -24,9 +27,16 @@ in
   flow = pkgs.callPackage ./packages/flow { };
   geekbench-ai = pkgs.callPackage ./packages/geekbench-ai { };
   gituserchrome = pkgs.callPackage ./packages/gituserchrome { };
+  gloview = hyprlandPlugins.gloview;
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
+  hy3 = hyprlandPlugins.hy3;
+  hymission = hyprlandPlugins.hymission;
+  hypr-dynamic-cursors = hyprlandPlugins.hypr-dynamic-cursors;
   hypr-kdeconnect-fix = pkgs.callPackage ./packages/hypr-kdeconnect-fix { };
-  hyprcapture = import ./packages/hyprcapture pkgs pkgs;
+  hyprcapture = hyprlandPlugins.hyprcapture;
+  hyprexpo = hyprlandPlugins.hyprexpo;
+  hyprwindowshade = hyprlandPlugins.hyprwindowshade;
+  hyprwinwrap = hyprlandPlugins.hyprwinwrap;
   hyprqt6engine = pkgs.callPackage ./packages/hyprqt6engine { };
   iosevka-neg-normal = iosevkaNeg.normal;
   iosevka-neg-quasi = iosevkaNeg.quasi;
