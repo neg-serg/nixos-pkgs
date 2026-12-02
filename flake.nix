@@ -5,7 +5,10 @@
     # Pinned to the revision /etc/nixos runs, so a standalone build here and the
     # host build resolve to the same derivations. A consumer overrides it with
     # `inputs.neg-pkgs.inputs.nixpkgs.follows = "nixpkgs"` (the host does).
-    nixpkgs.url = "github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f";
+    # Keep it in step with the host: bump both in one change (`nix flake lock
+    # --update-input nixpkgs` here, `just bump-own` there), so a recipe that only
+    # evaluates on one side is caught before either pin moves on alone.
+    nixpkgs.url = "github:NixOS/nixpkgs/113c61690ba6e41a3ad5d24e97c0e34f87667543";
 
     # External flake-based packages
     skwd = {
