@@ -31,7 +31,9 @@ stdenv.mkDerivation {
   src = uutils-coreutils.src;
   cargoDeps = uutils-coreutils.cargoDeps;
 
-  patches = [ ./parallel-collation-keys.patch ];
+  # Keep the original host basename: the patch is a named store input, so a
+  # content-identical rename would still change every dependent drvPath.
+  patches = [ ./uutils-sort-parallel-collation-keys.patch ];
 
   # nixpkgs drops it as well: upstream's config hardcodes cross linkers.
   postPatch = "rm -f .cargo/config.toml";
