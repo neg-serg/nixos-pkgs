@@ -26,6 +26,7 @@ in
   gituserchrome = pkgs.callPackage ./packages/gituserchrome { };
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
   hypr-kdeconnect-fix = pkgs.callPackage ./packages/hypr-kdeconnect-fix { };
+  hyprcapture = import ./packages/hyprcapture pkgs pkgs;
   hyprqt6engine = pkgs.callPackage ./packages/hyprqt6engine { };
   iosevka-neg-normal = iosevkaNeg.normal;
   iosevka-neg-quasi = iosevkaNeg.quasi;
