@@ -36,6 +36,13 @@
       url = "github:neg-serg/wl";
       flake = false;
     };
+    # Waylandar (the standalone Quickshell calendar/dashboard) ships as a flake
+    # and its recipe copies the whole source tree; the host makes this follow
+    # its own `waylandar` input, so the standalone and host builds see one pin.
+    waylandar = {
+      url = "github:samjoshuadud/waylandar/b46d5c348f846ca489071f2d271312ea35c019b4";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # The Rust crates' repository: its lib carries the slimming wrapper
     # (`lib.slim`) that the moved Rust packages use, so the sizes stay what the
     # host measured. The host makes this follow its own rust-pkgs input.
@@ -50,14 +57,22 @@
     let
       supportedSystems = [ "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
-      mkPkgs = system: import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-        overlays = [ self.overlays.default ];
-      };
+      mkPkgs =
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+          overlays = [ self.overlays.default ];
+        };
     in
     {
-      packages = forAllSystems (system: import ./packages.nix { pkgs = mkPkgs system; inherit inputs; });
+      packages = forAllSystems (
+        system:
+        import ./packages.nix {
+          pkgs = mkPkgs system;
+          inherit inputs;
+        }
+      );
       overlays.default = import ./overlay.nix inputs;
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };

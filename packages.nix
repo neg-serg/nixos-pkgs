@@ -17,6 +17,7 @@ in
   craft-anything = rustSlim (pkgs.callPackage ./packages/craft-anything { });
   dnsglobe = rustSlim (pkgs.callPackage ./packages/dnsglobe { });
   duf = pkgs.callPackage ./packages/duf { };
+  elio = rustSlim (pkgs.callPackage ./packages/elio { });
   exo = pkgs.callPackage ./packages/exo { exo-src = inputs.exo; };
   figcraft = rustSlim (pkgs.callPackage ./packages/figcraft { });
   flight-gtk-theme = pkgs.callPackage ./packages/flight-gtk-theme { };
@@ -40,6 +41,8 @@ in
   neru = pkgs.callPackage ./packages/neru { };
   niri-screen-time = pkgs.callPackage ./packages/niri-screen-time { };
   nixard = pkgs.callPackage ./packages/nixard { };
+  oaa = pkgs.callPackage ./packages/oaa-cli { };
+  omniroute = pkgs.callPackage ./packages/omniroute { };
   oldschool-pc-font-pack = pkgs.callPackage ./packages/oldschool-pc-font-pack { };
   open-audio-analyzer = pkgs.callPackage ./packages/open-audio-analyzer { };
   oryx = pkgs.callPackage ./packages/oryx { };
@@ -79,6 +82,7 @@ in
   vivaldi-fixed = pkgs.callPackage ./packages/vivaldi { };
   vsncnn = pkgs.callPackage ./packages/vsncnn { };
   waves = pkgs.callPackage ./packages/waves { };
+  waylandar = pkgs.callPackage ./packages/waylandar { inherit inputs; };
   wiremix = pkgs.callPackage ./packages/wiremix { };
   wl = pkgs.callPackage ./packages/wl { inherit inputs; };
   zsh-native-syntax = pkgs.callPackage ./packages/zsh-native-syntax { };

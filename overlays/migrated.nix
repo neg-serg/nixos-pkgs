@@ -7,11 +7,13 @@
 #
 # `call` is the host's `callPkg` without its inputs/paths injection: none of the
 # entries below declares those formals, so the two are the same function here.
-{ inputs, final, prev }:
+{
+  inputs,
+  final,
+  prev,
+}:
 let
-  call =
-    path: extraArgs:
-    final.callPackage (../packages + "/${path}") extraArgs;
+  call = path: extraArgs: final.callPackage (../packages + "/${path}") extraArgs;
 
   # The same wrapper the host applied to these names (`rust-pkgs` lib/slim.nix):
   # LTO, one codegen unit and stripped binaries.
@@ -27,6 +29,7 @@ in
     neru = call "neru" { }; # Desktop keyboard navigation — hints, grids, vim-style modes (upstream main)
     niri-screen-time = call "niri-screen-time" { }; # Screen time tracker by window class/title (niri + Hyprland daemon and report CLI)
     nixard = call "nixard" { }; # TUI for exploring NixOS package closures / generating Nix declarations
+    omniroute = call "omniroute" { }; # OpenAI-compatible AI gateway and model router (npm build, SWC patch)
     oryx = call "oryx" { }; # TUI for sniffing network traffic using eBPF (needs root + BTF kernel)
     terrascope = call "terrascope" { }; # Interactive world map for the terminal (braille; live weather/aircraft/earthquakes)
     topowall = rustSlim (call "topowall" { }); # Topographic contour wallpapers from real elevation data (GPU render)
@@ -50,11 +53,12 @@ in
   snd-hdspe = call "snd-hdspe" { kernel = prev.linuxPackages.kernel; };
   vivaldi-fixed = call "vivaldi" { }; # patched Vivaldi build (wayland flags, bundled libffmpeg RUNPATH)
 
-atrium = call "atrium" { }; # Wayland multiseat display manager
+  atrium = call "atrium" { }; # Wayland multiseat display manager
   audio-cpp = call "audio-cpp" { };
   camillaeq = call "camillaeq" { };
   camillagui = call "camillagui" { }; # web GUI for CamillaDSP
   craft-anything = rustSlim (call "craft-anything" { }); # reverse-engineering workbench + rebuild assistant (desktop app, CLI, MCP server)
+  elio = rustSlim (call "elio" { }); # three-pane terminal file manager (places/files/preview, inline images, archives, trash)
   figcraft = rustSlim (call "figcraft" { }); # interface design and prototyping
   hdspeconf = call "hdspeconf" { };
   hypr-kdeconnect-fix = call "hypr-kdeconnect-fix" { };
@@ -62,6 +66,7 @@ atrium = call "atrium" { }; # Wayland multiseat display manager
   linux-firmware-minimal = call "linux-firmware-minimal" { };
   llama-cpp-inkling = call "llama-cpp-inkling" { };
   matugen-themes = call "matugen-themes" { };
+  oaa = call "oaa-cli" { }; # offline loudness/dynamics analysis of an audio file with a delivery-target verdict
   open-audio-analyzer = call "open-audio-analyzer" { };
   pw-audioshare = rustSlim (call "pw-audioshare" { });
   pycamilladsp = call "pycamilladsp" { };
@@ -76,4 +81,5 @@ atrium = call "atrium" { }; # Wayland multiseat display manager
   ttf-code2001 = call "ttf-code" { variant = "ttf-code2001"; }; # Code2001 freeware font for Plane 1 (historic scripts)
   ttf-code2002 = call "ttf-code" { variant = "ttf-code2002"; }; # Code2002 freeware font for Plane 2 (rare CJK)
   ttf-code20x3 = call "ttf-code" { variant = "ttf-code20x3"; }; # Code20X3 freeware font for Plane 3 (CJK Ext G/H)
+  waylandar = call "waylandar" { inherit inputs; }; # standalone Quickshell calendar/dashboard with a Matugen theme
 }
