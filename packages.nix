@@ -31,7 +31,6 @@ in
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
   hy3 = hyprlandPlugins.hy3;
   hymission = hyprlandPlugins.hymission;
-  hypr-dynamic-cursors = hyprlandPlugins.hypr-dynamic-cursors;
   hypr-kdeconnect-fix = pkgs.callPackage ./packages/hypr-kdeconnect-fix { };
   hyprcapture = hyprlandPlugins.hyprcapture;
   hyprexpo = hyprlandPlugins.hyprexpo;

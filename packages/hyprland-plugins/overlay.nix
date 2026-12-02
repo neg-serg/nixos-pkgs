@@ -308,28 +308,9 @@ let
       // luaGlib
     );
 
-    # HyprDynamicCursors: stretch/tilt/rotate cursor effects plus shake
-    # to find. nixpkgs pins 0-unstable-2026-07-21, which predates
-    # Hyprland 0.56.2: renderSoftwareCursorsFor gained a `screencopy`
-    # bool before `forceRender`, so the plugin's hardcoded
-    # mangled-signature check rejected the load ("unexpected function
-    # signature") and the hook handler forwarded one bool too few. The
-    # local patch updates the typedef, handler and signature string to
-    # the 0.56.2 arity; everything else in the plugin compiles against
-    # the same headers it is built with. The .so is dlopen'd by the
-    # generated hyprdynamiccursors-setup helper at session start (see
-    # main.nix).
-    "hypr-dynamic-cursors" = prev.hyprlandPlugins."hypr-dynamic-cursors".overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./patches/hypr-dynamic-cursors-hyprland-056-signature.patch ];
-    });
   };
 
-  # Plugins that build against Hyprland 0.57. Everything else is a stub until
-  # it is ported: the loader scripts run `hyprctl plugin load … || true`, so a
-  # missing `.so` costs one line in the session log instead of a broken login.
-  # Still stubbed: hypr-dynamic-cursors (builds against
-  # 0.57, but upstream SIGSEGV #170 in tilt/stretch/shake is unfixed and the
-  # effect is off in the config).
+  # Only plugins that build against Hyprland 0.57 are exported.
   ported = [
     "hy3"
     "hyprexpo"
@@ -339,11 +320,5 @@ let
     "hyprwindowshade"
     "hyprwinwrap"
   ];
-  unported = [
-    "hypr-dynamic-cursors"
-  ];
 in
 builtins.intersectAttrs (final.lib.genAttrs ported (_: null)) defined
-// final.lib.genAttrs unported (
-  name: final.runCommand "${name}-not-ported-to-0.57" { } "mkdir -p $out/lib"
-)
