@@ -1,20 +1,20 @@
 diff -ruN a/src/uu/sort/src/chunks.rs b/src/uu/sort/src/chunks.rs
---- a/src/uu/sort/src/chunks.rs	2026-11-24 23:30:23.925484375 +0300
-+++ b/src/uu/sort/src/chunks.rs	2026-11-24 23:30:23.926484369 +0300
-@@ -16,8 +16,12 @@
+--- a/src/uu/sort/src/chunks.rs
++++ b/src/uu/sort/src/chunks.rs
+@@ -17,8 +17,12 @@
  };
  
  use memchr::memchr_iter;
 +#[cfg(not(target_os = "wasi"))]
 +use rayon::prelude::*;
  use self_cell::self_cell;
- use uucore::error::{UResult, USimpleError, strip_errno};
+ use uucore::error::UResult;
 +#[cfg(feature = "i18n-collator")]
 +use uucore::i18n::collator::compute_sort_key_utf8;
- use uucore::translate;
+ use uucore::numeric_str_cmp::NumInfo;
  
- use crate::{GeneralBigDecimalParseResult, GlobalSettings, Line, numeric_str_cmp::NumInfo};
-@@ -313,6 +317,88 @@
+ use crate::{GeneralBigDecimalParseResult, GlobalSettings, Line, SortError};
+@@ -314,6 +318,88 @@
      if settings.precomputed.whole_line_numeric {
          line_data.line_num_floats.reserve(estimated);
      }
@@ -104,9 +104,9 @@ diff -ruN a/src/uu/sort/src/chunks.rs b/src/uu/sort/src/chunks.rs
      let mut index = 0usize;
      for sep_idx in memchr_iter(separator, read) {
 diff -ruN a/src/uu/sort/src/sort.rs b/src/uu/sort/src/sort.rs
---- a/src/uu/sort/src/sort.rs	2026-11-24 23:30:23.928484358 +0300
-+++ b/src/uu/sort/src/sort.rs	2026-11-24 23:30:23.929484352 +0300
-@@ -668,6 +668,15 @@
+--- a/src/uu/sort/src/sort.rs
++++ b/src/uu/sort/src/sort.rs
+@@ -682,6 +682,15 @@
  }
  
  impl<'a> Line<'a> {
