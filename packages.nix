@@ -46,6 +46,7 @@ in
   oldschool-pc-font-pack = pkgs.callPackage ./packages/oldschool-pc-font-pack { };
   open-audio-analyzer = pkgs.callPackage ./packages/open-audio-analyzer { };
   oryx = pkgs.callPackage ./packages/oryx { };
+  ouch = pkgs.callPackage ./packages/ouch { };
   palettum = pkgs.callPackage ./packages/palettum { };
   proteinview = pkgs.callPackage ./packages/proteinview { };
   proxypilot = pkgs.callPackage ./packages/proxypilot { };
