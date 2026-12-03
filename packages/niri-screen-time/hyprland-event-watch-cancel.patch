@@ -1,0 +1,201 @@
+diff --git a/activewindowmanager/hyprland/main.go b/activewindowmanager/hyprland/main.go
+index b6bffc4..146ff31 100644
+--- a/activewindowmanager/hyprland/main.go
++++ b/activewindowmanager/hyprland/main.go
+@@ -9,6 +9,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
++	"sync"
+ 
+ 	"github.com/probeldev/niri-screen-time/bash"
+ )
+@@ -45,23 +46,27 @@ func (hyprlandActiveWindow) GetActiveWindow() (
+ // WatchActiveWindow subscribes to Hyprland's native event socket. The daemon
+ // still performs a slow reconciliation query, so a dropped event cannot make
+ // the recorded window stale forever.
+-func (hyprlandActiveWindow) WatchActiveWindow() (<-chan struct{}, error) {
++func (hyprlandActiveWindow) WatchActiveWindow() (<-chan struct{}, func(), error) {
+ 	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
+ 	instance := os.Getenv("HYPRLAND_INSTANCE_SIGNATURE")
+ 	if runtimeDir == "" || instance == "" {
+-		return nil, errors.New("XDG_RUNTIME_DIR and HYPRLAND_INSTANCE_SIGNATURE are required")
++		return nil, nil, errors.New("XDG_RUNTIME_DIR and HYPRLAND_INSTANCE_SIGNATURE are required")
+ 	}
+ 
+ 	path := filepath.Join(runtimeDir, "hypr", instance, ".socket2.sock")
+ 	connection, err := net.Dial("unix", path)
+ 	if err != nil {
+-		return nil, err
++		return nil, nil, err
+ 	}
+ 
++	var closeOnce sync.Once
++	cancel := func() {
++		closeOnce.Do(func() { _ = connection.Close() })
++	}
+ 	events := make(chan struct{}, 1)
+ 	go func() {
+ 		defer close(events)
+-		defer connection.Close()
++		defer cancel()
+ 
+ 		scanner := bufio.NewScanner(connection)
+ 		for scanner.Scan() {
+@@ -78,7 +83,7 @@ func (hyprlandActiveWindow) WatchActiveWindow() (<-chan struct{}, error) {
+ 		}
+ 	}()
+ 
+-	return events, nil
++	return events, cancel, nil
+ }
+ 
+ func isActiveWindowEvent(event string) bool {
+diff --git a/activewindowmanager/hyprland/main_test.go b/activewindowmanager/hyprland/main_test.go
+index 94b43cf..173ceae 100644
+--- a/activewindowmanager/hyprland/main_test.go
++++ b/activewindowmanager/hyprland/main_test.go
+@@ -54,9 +54,10 @@ func TestWatchActiveWindow(t *testing.T) {
+ 		defer connection.Close()
+ 		fmt.Fprintln(connection, "workspace>>1")
+ 		fmt.Fprintln(connection, "activewindow>>kitty,terminal")
++		_, _ = connection.Read(make([]byte, 1))
+ 	}()
+ 
+-	events, err := (hyprlandActiveWindow{}).WatchActiveWindow()
++	events, cancel, err := (hyprlandActiveWindow{}).WatchActiveWindow()
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -68,6 +69,7 @@ func TestWatchActiveWindow(t *testing.T) {
+ 	case <-time.After(time.Second):
+ 		t.Fatal("timed out waiting for active-window event")
+ 	}
++	cancel()
+ 	<-serverDone
+ 	select {
+ 	case _, ok := <-events:
+@@ -75,14 +77,14 @@ func TestWatchActiveWindow(t *testing.T) {
+ 			t.Fatal("unexpected extra event")
+ 		}
+ 	case <-time.After(time.Second):
+-		t.Fatal("event channel did not close at socket EOF")
++		t.Fatal("event channel did not close after cancellation")
+ 	}
+ }
+ 
+ func TestWatchActiveWindowRequiresInstance(t *testing.T) {
+ 	t.Setenv("XDG_RUNTIME_DIR", "")
+ 	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", "")
+-	if _, err := (hyprlandActiveWindow{}).WatchActiveWindow(); err == nil {
++	if _, _, err := (hyprlandActiveWindow{}).WatchActiveWindow(); err == nil {
+ 		t.Fatal("missing socket environment was accepted")
+ 	}
+ }
+diff --git a/daemon/daemon.go b/daemon/daemon.go
+index db69b35..26e185f 100644
+--- a/daemon/daemon.go
++++ b/daemon/daemon.go
+@@ -22,7 +22,7 @@ type screenTimeSink interface {
+ }
+ 
+ type activeWindowWatcher interface {
+-	WatchActiveWindow() (<-chan struct{}, error)
++	WatchActiveWindow() (<-chan struct{}, func(), error)
+ }
+ 
+ func Run(stc *cache.ScreenTimeCache) {
+@@ -34,18 +34,29 @@ func Run(stc *cache.ScreenTimeCache) {
+ 	}
+ 
+ 	if watcher, ok := wm.(activeWindowWatcher); ok {
+-		events, err := watcher.WatchActiveWindow()
+-		if err != nil {
+-			log.Println(fn, "event watch unavailable, using polling:", err)
+-		} else {
+-			runEventDriven(stc, wm, events, sleepMs*time.Millisecond, reconcileInterval)
+-			log.Println(fn, "event watch closed, using polling")
+-		}
++		runEventSession(stc, wm, watcher, sleepMs*time.Millisecond, reconcileInterval)
+ 	}
+ 
+ 	runPolling(stc, wm)
+ }
+ 
++func runEventSession(
++	stc screenTimeSink,
++	wm activewindowmanager.ActiveWindowManagerInterface,
++	watcher activeWindowWatcher,
++	sampleInterval time.Duration,
++	reconcileEvery time.Duration,
++) {
++	events, cancel, err := watcher.WatchActiveWindow()
++	if err != nil {
++		log.Println("daemon:Run", "event watch unavailable, using polling:", err)
++		return
++	}
++	defer cancel()
++	runEventDriven(stc, wm, events, sampleInterval, reconcileEvery)
++	log.Println("daemon:Run", "event watch closed, using polling")
++}
++
+ // runEventDriven keeps the original 200 ms accounting records, but reads the
+ // compositor only on focus/title events and a slow reconciliation timer. Local
+ // ticker records preserve time accounting even while a compositor query stalls.
+diff --git a/daemon/daemon_test.go b/daemon/daemon_test.go
+index d70d202..7d0bc1e 100644
+--- a/daemon/daemon_test.go
++++ b/daemon/daemon_test.go
+@@ -1,6 +1,7 @@
+ package daemon
+ 
+ import (
++	"errors"
+ 	"sync"
+ 	"testing"
+ 	"time"
+@@ -13,13 +14,14 @@ type fakeWindowManager struct {
+ 	appID string
+ 	title string
+ 	calls int
++	err   error
+ }
+ 
+ func (f *fakeWindowManager) GetActiveWindow() (string, string, error) {
+ 	f.mutex.Lock()
+ 	defer f.mutex.Unlock()
+ 	f.calls++
+-	return f.appID, f.title, nil
++	return f.appID, f.title, f.err
+ }
+ 
+ func (f *fakeWindowManager) set(appID, title string) {
+@@ -34,6 +36,15 @@ func (f *fakeWindowManager) callCount() int {
+ 	return f.calls
+ }
+ 
++type fakeWatcher struct {
++	events  chan struct{}
++	cancels int
++}
++
++func (f *fakeWatcher) WatchActiveWindow() (<-chan struct{}, func(), error) {
++	return f.events, func() { f.cancels++ }, nil
++}
++
+ type fakeSink struct {
+ 	mutex   sync.Mutex
+ 	records []model.ScreenTime
+@@ -117,3 +128,12 @@ func TestEventDrivenRefreshesOnWindowEvent(t *testing.T) {
+ 		t.Fatal("window event did not refresh the active window")
+ 	}
+ }
++
++func TestInitialQueryFailureCancelsWatcher(t *testing.T) {
++	wm := &fakeWindowManager{err: errors.New("initial IPC failure")}
++	watcher := &fakeWatcher{events: make(chan struct{})}
++	runEventSession(&fakeSink{}, wm, watcher, time.Millisecond, time.Hour)
++	if watcher.cancels != 1 {
++		t.Fatalf("watcher cancel called %d times, want exactly once", watcher.cancels)
++	}
++}

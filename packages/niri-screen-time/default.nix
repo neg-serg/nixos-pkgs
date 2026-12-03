@@ -22,9 +22,12 @@ buildGoModule rec {
   # The second subscribes to native focus/title events: 200 ms accounting records
   # stay local, while hyprctl runs on events and a 30 s reconciliation only.
   # Closed or unavailable event sockets fall back to the safe polling path.
+  # The third patch cancels the native watcher on every fallback, including an
+  # initial activewindow IPC failure, so no goroutine/socket is left unread.
   patches = [
     ./daemon-survive-ipc-stalls.patch
     ./hyprland-event-driven-sampling.patch
+    ./hyprland-event-watch-cancel.patch
   ];
 
   # Exercise local accounting, event refreshes and native socket framing.
