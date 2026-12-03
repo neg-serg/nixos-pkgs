@@ -78,6 +78,7 @@ in
   sqlit = pkgs.callPackage ./packages/sqlit { inherit inputs; };
   sqlitecpp = pkgs.callPackage ./packages/sqlitecpp { };
   swayimg = pkgs.callPackage ./packages/swayimg { };
+  switch-to-configuration-ng = pkgs.switch-to-configuration-ng;
   talktype = pkgs.callPackage ./packages/talktype { inherit inputs; };
   termeverything = pkgs.callPackage ./packages/termeverything { };
   terrascope = pkgs.callPackage ./packages/terrascope { };

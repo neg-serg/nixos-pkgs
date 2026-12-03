@@ -76,6 +76,30 @@
           inherit inputs;
         }
       );
+      # The patched switch binary carries a shell fingerprint program that runs
+      # as root during activation; the guard pins its reviewed contract without
+      # needing the nixpkgs source (see packages/switch-to-configuration-ng).
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = mkPkgs system;
+        in
+        {
+          # The patch path is passed explicitly: a single-file store copy of the
+          # script would not carry the patch next to it.
+          switch-patch-guard = pkgs.runCommand "check-switch-patch-guard" {
+            nativeBuildInputs = [
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.gnugrep
+            ];
+          } ''
+            bash ${./packages/switch-to-configuration-ng/check-patch.sh} \
+              ${./packages/switch-to-configuration-ng/switch-to-configuration-ng-skip-unchanged-user-switch.patch}
+            touch $out
+          '';
+        }
+      );
       overlays.default = import ./overlay.nix inputs;
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };

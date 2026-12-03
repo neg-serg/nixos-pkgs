@@ -88,6 +88,21 @@ in
     ];
   });
 
+  # switch-to-configuration-ng: skip the per-user switch when none of its inputs
+  # changed. The binary reexecs and reloads `systemd --user` for every logged-in
+  # user on every activation (~1.0-1.4 s) even when no user unit moved; the patch
+  # fingerprints the root-owned /etc inputs by content and the home entries by
+  # canonical immutable /nix/store symlink target, and fails open on anything it
+  # cannot prove. The patch is a shell program inside a Rust string, so
+  # packages/switch-to-configuration-ng/check-patch.sh pins the reviewed contract
+  # (flake check `switch-patch-guard`); rebase the patch when upstream main.rs
+  # moves.
+  switch-to-configuration-ng = prev.switch-to-configuration-ng.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ../packages/switch-to-configuration-ng/switch-to-configuration-ng-skip-unchanged-user-switch.patch
+    ];
+  });
+
   camillagui = call "camillagui" { }; # web GUI for CamillaDSP
   craft-anything = rustSlim (call "craft-anything" { }); # reverse-engineering workbench + rebuild assistant (desktop app, CLI, MCP server)
   elio = rustSlim (call "elio" { }); # three-pane terminal file manager (places/files/preview, inline images, archives, trash)
