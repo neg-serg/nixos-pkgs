@@ -8,8 +8,10 @@ let
   # attributes — which this overlay never returned before, so every domain
   # overlay's top-level entry was computed and dropped.
   migrated = import ./overlays/migrated.nix { inherit inputs final prev; };
+  fixSources = import ./overlays/fix-sources.nix { } final prev;
 in
 migrated
+// fixSources
 // {
   # `lib.mkMeta` — the local packages' shared `meta` builder (lib/mkMeta.nix).
   # The host extends its lib with the same function; extending here makes the
