@@ -48,6 +48,15 @@ in
     ];
   });
 
+  # Patched rom (nixpkgs 0.6.1): a caller-supplied nonblocking stderr makes the
+  # writer fail with EAGAIN. Wait for writability instead of clearing status
+  # flags shared with the caller.
+  rom = prev.rom.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ../packages/rom/rom-nonblocking-stderr.patch
+    ];
+  });
+
   sonda = rustSlim (call "sonda" { }); # file manager for pleamar-wm that searches files by what they hold
   vsncnn = call "vsncnn" { };
   snd-hdspe = call "snd-hdspe" { kernel = prev.linuxPackages.kernel; };
@@ -56,6 +65,18 @@ in
   atrium = call "atrium" { }; # Wayland multiseat display manager
   audio-cpp = call "audio-cpp" { };
   camillaeq = call "camillaeq" { };
+
+  # CamillaDSP with the native PipeWire backend and the EAGAIN yield patch: with
+  # the PipeWire ALSA plugin as capture device the PCM fd stays readable while
+  # no frames are there, so the backend otherwise spins a whole core.
+  camilladsp = prev.camilladsp.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or [ ]) ++ [ prev.pipewire ];
+    cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "pipewire-backend" ];
+    patches = (old.patches or [ ]) ++ [
+      ../packages/camilladsp/camilladsp-eagain-wait.patch
+    ];
+  });
+
   camillagui = call "camillagui" { }; # web GUI for CamillaDSP
   craft-anything = rustSlim (call "craft-anything" { }); # reverse-engineering workbench + rebuild assistant (desktop app, CLI, MCP server)
   elio = rustSlim (call "elio" { }); # three-pane terminal file manager (places/files/preview, inline images, archives, trash)
