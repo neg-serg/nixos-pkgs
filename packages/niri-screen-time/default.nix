@@ -18,18 +18,23 @@ buildGoModule rec {
 
   vendorHash = "sha256-9y1F2ZrmpiQJ9ZTq9SoRE2PxR65DDNCeBKf4M0HUQC4=";
 
-  # The daemon drives `hyprctl activewindow`, which exits 6 when Hyprland's
-  # IPC reply misses its 5 s socket read timeout. Upstream panics on any poll
-  # error and spawns a goroutine per 200 ms tick, so a starved compositor both
-  # piles up hyprctl children and crash-loops the unit. The patch logs a lost
-  # sample instead and keeps one poll in flight at a time.
-  patches = [ ./daemon-survive-ipc-stalls.patch ];
+  # The first patch survives stalled Hyprland IPC without piling up children.
+  # The second subscribes to native focus/title events: 200 ms accounting records
+  # stay local, while hyprctl runs on events and a 30 s reconciliation only.
+  # Closed or unavailable event sockets fall back to the safe polling path.
+  patches = [
+    ./daemon-survive-ipc-stalls.patch
+    ./hyprland-event-driven-sampling.patch
+  ];
+
+  # Exercise local accounting, event refreshes and native socket framing.
+  doCheck = true;
 
   nativeBuildInputs = [ makeWrapper ];
 
-  # The daemon shells out to `hyprctl activewindow` (class + title). systemd
-  # user services run with a minimal PATH, so hyprland's bin dir is baked into
-  # the wrapper instead of relying on the session environment.
+  # Event refreshes and the polling fallback shell out to `hyprctl activewindow`.
+  # systemd user services run with a minimal PATH, so hyprland's bin dir is baked
+  # into the wrapper instead of relying on the session environment.
   postFixup = ''
     wrapProgram $out/bin/niri-screen-time --prefix PATH : ${lib.makeBinPath [ hyprland ]}
   '';

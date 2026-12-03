@@ -1,0 +1,423 @@
+diff --git a/activewindowmanager/hyprland/main.go b/activewindowmanager/hyprland/main.go
+index 823afbb..b6bffc4 100644
+--- a/activewindowmanager/hyprland/main.go
++++ b/activewindowmanager/hyprland/main.go
+@@ -2,6 +2,12 @@
+ package hyprland
+ 
+ import (
++	"bufio"
++	"errors"
++	"log"
++	"net"
++	"os"
++	"path/filepath"
+ 	"strings"
+ 
+ 	"github.com/probeldev/niri-screen-time/bash"
+@@ -35,3 +41,55 @@ func (hyprlandActiveWindow) GetActiveWindow() (
+ 
+ 	return appID, title, nil
+ }
++
++// WatchActiveWindow subscribes to Hyprland's native event socket. The daemon
++// still performs a slow reconciliation query, so a dropped event cannot make
++// the recorded window stale forever.
++func (hyprlandActiveWindow) WatchActiveWindow() (<-chan struct{}, error) {
++	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
++	instance := os.Getenv("HYPRLAND_INSTANCE_SIGNATURE")
++	if runtimeDir == "" || instance == "" {
++		return nil, errors.New("XDG_RUNTIME_DIR and HYPRLAND_INSTANCE_SIGNATURE are required")
++	}
++
++	path := filepath.Join(runtimeDir, "hypr", instance, ".socket2.sock")
++	connection, err := net.Dial("unix", path)
++	if err != nil {
++		return nil, err
++	}
++
++	events := make(chan struct{}, 1)
++	go func() {
++		defer close(events)
++		defer connection.Close()
++
++		scanner := bufio.NewScanner(connection)
++		for scanner.Scan() {
++			if isActiveWindowEvent(scanner.Text()) {
++				select {
++				case events <- struct{}{}:
++				default:
++					// One pending refresh is enough for a burst of events.
++				}
++			}
++		}
++		if err := scanner.Err(); err != nil {
++			log.Println("hyprland event socket:", err)
++		}
++	}()
++
++	return events, nil
++}
++
++func isActiveWindowEvent(event string) bool {
++	name, _, found := strings.Cut(event, ">>")
++	if !found {
++		return false
++	}
++	switch name {
++	case "activewindow", "activewindowv2", "windowtitle", "windowtitlev2", "openwindow", "closewindow":
++		return true
++	default:
++		return false
++	}
++}
+diff --git a/activewindowmanager/hyprland/main_test.go b/activewindowmanager/hyprland/main_test.go
+new file mode 100644
+index 0000000..94b43cf
+--- /dev/null
++++ b/activewindowmanager/hyprland/main_test.go
+@@ -0,0 +1,88 @@
++package hyprland
++
++import (
++	"fmt"
++	"net"
++	"os"
++	"path/filepath"
++	"testing"
++	"time"
++)
++
++func TestIsActiveWindowEvent(t *testing.T) {
++	tests := map[string]bool{
++		"activewindow>>kitty,terminal": true,
++		"activewindowv2>>abc":          true,
++		"windowtitle>>abc":             true,
++		"windowtitlev2>>abc,new title": true,
++		"openwindow>>abc,1,kitty,term": true,
++		"closewindow>>abc":             true,
++		"workspace>>1":                 false,
++		"not-an-event":                 false,
++		"":                             false,
++	}
++	for event, want := range tests {
++		if got := isActiveWindowEvent(event); got != want {
++			t.Errorf("isActiveWindowEvent(%q) = %v, want %v", event, got, want)
++		}
++	}
++}
++
++func TestWatchActiveWindow(t *testing.T) {
++	runtimeDir := t.TempDir()
++	instance := "test-instance"
++	directory := filepath.Join(runtimeDir, "hypr", instance)
++	if err := os.MkdirAll(directory, 0o755); err != nil {
++		t.Fatal(err)
++	}
++	path := filepath.Join(directory, ".socket2.sock")
++	listener, err := net.Listen("unix", path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer listener.Close()
++	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
++	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", instance)
++
++	serverDone := make(chan struct{})
++	go func() {
++		defer close(serverDone)
++		connection, err := listener.Accept()
++		if err != nil {
++			return
++		}
++		defer connection.Close()
++		fmt.Fprintln(connection, "workspace>>1")
++		fmt.Fprintln(connection, "activewindow>>kitty,terminal")
++	}()
++
++	events, err := (hyprlandActiveWindow{}).WatchActiveWindow()
++	if err != nil {
++		t.Fatal(err)
++	}
++	select {
++	case _, ok := <-events:
++		if !ok {
++			t.Fatal("event channel closed before the active-window event")
++		}
++	case <-time.After(time.Second):
++		t.Fatal("timed out waiting for active-window event")
++	}
++	<-serverDone
++	select {
++	case _, ok := <-events:
++		if ok {
++			t.Fatal("unexpected extra event")
++		}
++	case <-time.After(time.Second):
++		t.Fatal("event channel did not close at socket EOF")
++	}
++}
++
++func TestWatchActiveWindowRequiresInstance(t *testing.T) {
++	t.Setenv("XDG_RUNTIME_DIR", "")
++	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", "")
++	if _, err := (hyprlandActiveWindow{}).WatchActiveWindow(); err == nil {
++		t.Fatal("missing socket environment was accepted")
++	}
++}
+diff --git a/daemon/daemon.go b/daemon/daemon.go
+index 0241dad..db69b35 100644
+--- a/daemon/daemon.go
++++ b/daemon/daemon.go
+@@ -3,6 +3,7 @@ package daemon
+ 
+ import (
+ 	"log"
++	"sync"
+ 	"time"
+ 
+ 	"github.com/probeldev/niri-screen-time/activewindowmanager"
+@@ -11,10 +12,19 @@ import (
+ )
+ 
+ const (
+-	sleepMs  = 200
+-	filename = "/home/sergey/screen-time.txt"
++	sleepMs           = 200
++	reconcileInterval = 30 * time.Second
++	filename          = "/home/sergey/screen-time.txt"
+ )
+ 
++type screenTimeSink interface {
++	Add(model.ScreenTime)
++}
++
++type activeWindowWatcher interface {
++	WatchActiveWindow() (<-chan struct{}, error)
++}
++
+ func Run(stc *cache.ScreenTimeCache) {
+ 	fn := "daemon:Run"
+ 
+@@ -23,6 +33,96 @@ func Run(stc *cache.ScreenTimeCache) {
+ 		log.Panic(fn, err)
+ 	}
+ 
++	if watcher, ok := wm.(activeWindowWatcher); ok {
++		events, err := watcher.WatchActiveWindow()
++		if err != nil {
++			log.Println(fn, "event watch unavailable, using polling:", err)
++		} else {
++			runEventDriven(stc, wm, events, sleepMs*time.Millisecond, reconcileInterval)
++			log.Println(fn, "event watch closed, using polling")
++		}
++	}
++
++	runPolling(stc, wm)
++}
++
++// runEventDriven keeps the original 200 ms accounting records, but reads the
++// compositor only on focus/title events and a slow reconciliation timer. Local
++// ticker records preserve time accounting even while a compositor query stalls.
++func runEventDriven(
++	stc screenTimeSink,
++	wm activewindowmanager.ActiveWindowManagerInterface,
++	events <-chan struct{},
++	sampleInterval time.Duration,
++	reconcileEvery time.Duration,
++) {
++	if events == nil {
++		return
++	}
++
++	appID, title, err := wm.GetActiveWindow()
++	if err != nil {
++		log.Println("daemon:event", err)
++		return
++	}
++
++	var currentMutex sync.RWMutex
++	currentAppID, currentTitle := appID, title
++	refreshRequests := make(chan struct{}, 1)
++	defer close(refreshRequests)
++	go func() {
++		for range refreshRequests {
++			appID, title, err := wm.GetActiveWindow()
++			if err != nil {
++				log.Println("daemon:event refresh", err)
++				continue
++			}
++			currentMutex.Lock()
++			currentAppID, currentTitle = appID, title
++			currentMutex.Unlock()
++		}
++	}()
++	refresh := func() {
++		select {
++		case refreshRequests <- struct{}{}:
++		default:
++			// One queued request is enough to coalesce a burst without losing
++			// the final state: the worker runs it after the current query.
++		}
++	}
++
++	samples := time.NewTicker(sampleInterval)
++	defer samples.Stop()
++	reconcile := time.NewTicker(reconcileEvery)
++	defer reconcile.Stop()
++	sleep := int(sampleInterval / time.Millisecond)
++	if sleep <= 0 {
++		sleep = sleepMs
++	}
++
++	for {
++		select {
++		case now := <-samples.C:
++			currentMutex.RLock()
++			appID, title := currentAppID, currentTitle
++			currentMutex.RUnlock()
++			if appID != "" {
++				stc.Add(model.ScreenTime{Date: now, AppID: appID, Title: title, Sleep: sleep})
++			}
++		case <-reconcile.C:
++			refresh()
++		case _, ok := <-events:
++			if !ok {
++				return
++			}
++			refresh()
++		}
++	}
++}
++
++func runPolling(stc screenTimeSink, wm activewindowmanager.ActiveWindowManagerInterface) {
++	fn := "daemon:Run"
++
+ 	// One sample at a time. The compositor's IPC is the slow part: under load
+ 	// `hyprctl activewindow` can block for longer than a tick, and the old
+ 	// goroutine-per-tick loop piled further samples on a compositor that was
+diff --git a/daemon/daemon_test.go b/daemon/daemon_test.go
+new file mode 100644
+index 0000000..d70d202
+--- /dev/null
++++ b/daemon/daemon_test.go
+@@ -0,0 +1,119 @@
++package daemon
++
++import (
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/probeldev/niri-screen-time/model"
++)
++
++type fakeWindowManager struct {
++	mutex sync.Mutex
++	appID string
++	title string
++	calls int
++}
++
++func (f *fakeWindowManager) GetActiveWindow() (string, string, error) {
++	f.mutex.Lock()
++	defer f.mutex.Unlock()
++	f.calls++
++	return f.appID, f.title, nil
++}
++
++func (f *fakeWindowManager) set(appID, title string) {
++	f.mutex.Lock()
++	f.appID, f.title = appID, title
++	f.mutex.Unlock()
++}
++
++func (f *fakeWindowManager) callCount() int {
++	f.mutex.Lock()
++	defer f.mutex.Unlock()
++	return f.calls
++}
++
++type fakeSink struct {
++	mutex   sync.Mutex
++	records []model.ScreenTime
++}
++
++func (f *fakeSink) Add(record model.ScreenTime) {
++	f.mutex.Lock()
++	f.records = append(f.records, record)
++	f.mutex.Unlock()
++}
++
++func (f *fakeSink) snapshot() []model.ScreenTime {
++	f.mutex.Lock()
++	defer f.mutex.Unlock()
++	return append([]model.ScreenTime(nil), f.records...)
++}
++
++func waitFor(t *testing.T, condition func() bool) {
++	t.Helper()
++	deadline := time.Now().Add(2 * time.Second)
++	for time.Now().Before(deadline) {
++		if condition() {
++			return
++		}
++		time.Sleep(time.Millisecond)
++	}
++	t.Fatal("condition was not met before timeout")
++}
++
++func TestEventDrivenDoesNotQueryPerSample(t *testing.T) {
++	wm := &fakeWindowManager{appID: "kitty", title: "terminal"}
++	sink := &fakeSink{}
++	events := make(chan struct{})
++	done := make(chan struct{})
++	go func() {
++		runEventDriven(sink, wm, events, 2*time.Millisecond, time.Hour)
++		close(done)
++	}()
++
++	waitFor(t, func() bool { return len(sink.snapshot()) >= 3 })
++	close(events)
++	select {
++	case <-done:
++	case <-time.After(time.Second):
++		t.Fatal("event loop did not stop")
++	}
++
++	if calls := wm.callCount(); calls != 1 {
++		t.Fatalf("got %d compositor queries for local samples, want only the initial query", calls)
++	}
++	for _, record := range sink.snapshot() {
++		if record.AppID != "kitty" || record.Title != "terminal" || record.Sleep != 2 {
++			t.Fatalf("unexpected accounting record: %+v", record)
++		}
++	}
++}
++
++func TestEventDrivenRefreshesOnWindowEvent(t *testing.T) {
++	wm := &fakeWindowManager{appID: "kitty", title: "terminal"}
++	sink := &fakeSink{}
++	events := make(chan struct{})
++	done := make(chan struct{})
++	go func() {
++		runEventDriven(sink, wm, events, 2*time.Millisecond, time.Hour)
++		close(done)
++	}()
++
++	wm.set("firefox", "browser")
++	events <- struct{}{}
++	waitFor(t, func() bool {
++		for _, record := range sink.snapshot() {
++			if record.AppID == "firefox" && record.Title == "browser" {
++				return true
++			}
++		}
++		return false
++	})
++	close(events)
++	<-done
++	if wm.callCount() < 2 {
++		t.Fatal("window event did not refresh the active window")
++	}
++}
