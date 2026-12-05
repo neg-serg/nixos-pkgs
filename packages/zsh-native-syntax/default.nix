@@ -16,8 +16,8 @@ let
   src = fetchFromGitHub {
     owner = "neg-serg";
     repo = "zsh-native-syntax";
-    rev = "3ed903e9c66359d8b5457c25c7e76bb09aa6a565";
-    hash = "sha256-E1ILLBwgixtV+PNT5+hgGkHEMD4xRMa7NgsNWfp4YU8=";
+    rev = "99b8bd3f49914140400e96d2bb7b133361dd05ee";
+    hash = "sha256-S+CQRWZDFLgTmObd76yKoaA9sdO2kbLRLfzII7CqGEk=";
   };
 
   # Configured zsh source (provides module headers: zsh.h, zle.h, zsh.mdh, etc.)
@@ -64,12 +64,6 @@ MHD_EOF
 in
 stdenv.mkDerivation {
   inherit pname version src;
-
-  # The upstream repository is archived, so the offset fix lives here:
-  # region_highlight takes character positions while the engine emits metafied
-  # byte offsets, which shifted every line containing non-ASCII text. Drop the
-  # patch if upstream is unarchived and ships the fix itself.
-  patches = [ ./multibyte-offsets.patch ];
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit src;
