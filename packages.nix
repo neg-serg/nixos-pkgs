@@ -46,6 +46,7 @@ in
   joern = pkgs.callPackage ./packages/joern { };
   linux-firmware-minimal = pkgs.callPackage ./packages/linux-firmware-minimal { };
   llama-cpp-inkling = pkgs.callPackage ./packages/llama-cpp-inkling { };
+  llama-cpp-qwen4 = pkgs.callPackage ./packages/llama-cpp-qwen4 { };
   lsfg-vk = pkgs.callPackage ./packages/lsfg-vk { };
   matugen-themes = pkgs.callPackage ./packages/matugen-themes { };
   neru = pkgs.callPackage ./packages/neru { };

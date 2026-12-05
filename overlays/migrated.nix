@@ -112,6 +112,7 @@ in
   hyprqt6engine = call "hyprqt6engine" { };
   linux-firmware-minimal = call "linux-firmware-minimal" { };
   llama-cpp-inkling = call "llama-cpp-inkling" { };
+  llama-cpp-qwen4 = call "llama-cpp-qwen4" { };
   matugen-themes = call "matugen-themes" { };
   oaa = call "oaa-cli" { }; # offline loudness/dynamics analysis of an audio file with a delivery-target verdict
   open-audio-analyzer = call "open-audio-analyzer" { };
