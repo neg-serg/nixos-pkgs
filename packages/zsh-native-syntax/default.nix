@@ -65,6 +65,12 @@ in
 stdenv.mkDerivation {
   inherit pname version src;
 
+  # The upstream repository is archived, so the offset fix lives here:
+  # region_highlight takes character positions while the engine emits metafied
+  # byte offsets, which shifted every line containing non-ASCII text. Drop the
+  # patch if upstream is unarchived and ships the fix itself.
+  patches = [ ./multibyte-offsets.patch ];
+
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit src;
     sourceRoot = "${src.name}/rust-engine";
