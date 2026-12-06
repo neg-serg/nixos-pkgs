@@ -57,17 +57,6 @@ in
     ];
   });
 
-  # mprime (Prime95): the download host is region-blocked, so the zip is
-  # republished in the public nixos-sources release under a pinned hash.
-  mprime = prev.mprime.overrideAttrs (old: {
-    src = prev.fetchurl {
-      url = "https://github.com/neg-serg/nixos-sources/releases/download/v1/mprime-31.04b02.source.zip";
-      hash = "sha256-9raQlbY7CRybXQA/GBUK4Pat6mlzUV8+o9m7ErP/Tr0=";
-    };
-    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ prev.unzip ];
-    sourceRoot = ".";
-  });
-
   sonda = rustSlim (call "sonda" { }); # file manager for pleamar-wm that searches files by what they hold
   vsncnn = call "vsncnn" { };
   snd-hdspe = call "snd-hdspe" { kernel = prev.linuxPackages.kernel; };
