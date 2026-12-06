@@ -66,6 +66,7 @@ in
   pycamilladsp-plot = pkgs.callPackage ./packages/pycamilladsp-plot { };
   rofi-config = pkgs.callPackage ./packages/rofi-config { };
   rustgis = pkgs.callPackage ./packages/rustgis { };
+  sandmap = pkgs.callPackage ./packages/sandmap { };
   sidecar = pkgs.callPackage ./packages/sidecar { };
   skwd = pkgs.callPackage ./packages/skwd {
     skwd-src = inputs.skwd;

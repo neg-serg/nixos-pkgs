@@ -59,5 +59,8 @@ in
     # Push-to-talk voice typing tool (F9 to record, transcribe, paste)
     talktype = callPkg (packagesRoot + "/talktype") { };
 
+    # Nmap front-end (31 modules, 459 scan profiles), patched for XDG state
+    sandmap = callPkg (packagesRoot + "/sandmap") { };
+
   };
 }
