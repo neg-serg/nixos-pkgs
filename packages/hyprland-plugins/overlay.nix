@@ -16,28 +16,16 @@ let
     '';
   };
   defined = prev.hyprlandPlugins // {
-    # hy3: nixpkgs' own 0.56.0.1 build (upstream tag hl0.56.0.1, built by
-    # mkHyprlandPlugin against the same Hyprland 0.56.2 commit as the session
-    # compositor) plus one local patch, hy3-detach-float.patch: ion3-style
-    # detach — the focused node (a window, or the tab group it lives in) can
-    # float above the layout while keeping its slot in it, so the neighbours
-    # do not reflow and reattaching returns it to exactly the same box. The
-    # patch adds the `hy3:detach` dispatcher and the `hy3.detach` Lua factory;
-    # the .so is loaded by hy3-setup (main.nix) as before, and the keys live in
-    # files/gui/hypr/hyprland.lua (M4+SHIFT+F, D in the tiling submap).
+    # hy3: nixpkgs 26.11 ships 0.57.0, built by mkHyprlandPlugin against the
+    # same Hyprland 0.57.2 the session runs, so only one local patch remains:
+    # hy3-detach-float.patch — ion3-style detach, the focused node (a window,
+    # or the tab group it lives in) floats above the layout while keeping its
+    # slot, so the neighbours do not reflow and reattaching returns it to the
+    # same box. The patch adds the `hy3:detach` dispatcher and the `hy3.detach`
+    # Lua factory; hy3-setup (main.nix) loads the .so, and the keys live in
+    # files/gui/hypr/hyprland.lua (ALT+E, D in the tiling submap). It is a
+    # plain unified diff against `src/`, rebased when it stops applying.
     hy3 = prev.hyprlandPlugins.hy3.overrideAttrs (old: {
-      # The tag follows the compositor: nixpkgs still pinned hl0.56.0.1 after the
-      # 0.57 bump, and a plugin is ABI-bound to the Hyprland it was built against,
-      # so the source is named here instead. hl0.57.0 is upstream's own tag for
-      # 0.57; the local patch below is a plain unified diff against `src/` and is
-      # rebased onto it when it stops applying.
-      version = "0.57.0";
-      src = final.fetchFromGitHub {
-        owner = "outfoxxed";
-        repo = "hy3";
-        rev = "4c0199b42967b3511e3520b75cfa1f6411fb7e87"; # tag hl0.57.0
-        hash = "sha256-9qAw3Xsa0xN9b5ERiWEGL1fBq37GLskcrBj/6ax8PU4=";
-      };
       patches = (old.patches or [ ]) ++ [ ./patches/hy3-detach-float.patch ];
     });
 
@@ -47,8 +35,8 @@ let
     # CCompositor a small class. Re-port it before re-exporting.
     # HyprExpo: upstream retired the plugin from hyprwm/hyprland-plugins
     # (hence no nixpkgs attr), sandwichfarm's fork continues it and its
-    # v0.57.0 release targets Hyprland 0.57.0 — the commit this nixpkgs
-    # pins. Built with the nixpkgs helper so it links against the same
+    # v0.57.0 release targets Hyprland 0.57.0, the same 0.57 ABI as this
+    # nixpkgs' 0.57.2. Built with the nixpkgs helper so it links against the
     # Hyprland as the session; the .so is dlopen'd by hyprexpo-setup at
     # session start (see main.nix).
     hyprexpo = prev.hyprlandPlugins.mkHyprlandPlugin {
@@ -251,7 +239,8 @@ let
     # Hyprwinwrap: any window (mpv, a browser, a shader canvas) pinned as a
     # background layer behind the desktop. Upstream is a hyprpm plugin; the
     # rev is the commit its hyprpm.toml pins for Hyprland 0.56.2, so the
-    # compositor is a major version ahead of it. hyprpm builds it with CMake
+    # compositor (0.57.2) is a minor version ahead; the 0.57 port patch below
+    # bridges the ABI. hyprpm builds it with CMake
     # and `install(TARGETS)` drops libhyprwinwrap.so into $out/lib, so the
     # default phases work. The .so is dlopen'd by the generated
     # hyprwinwrap-setup helper at session start (see main.nix); the
