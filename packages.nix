@@ -87,6 +87,7 @@ in
   termeverything = pkgs.callPackage ./packages/termeverything { };
   terrascope = pkgs.callPackage ./packages/terrascope { };
   tewi = pkgs.callPackage ./packages/tewi { };
+  titus = pkgs.callPackage ./packages/titus { };
   tmd-top = pkgs.callPackage ./packages/tmd-top { };
   ttf-code2000 = pkgs.callPackage ./packages/ttf-code { variant = "ttf-code2000"; };
   ttf-code2001 = pkgs.callPackage ./packages/ttf-code { variant = "ttf-code2001"; };
