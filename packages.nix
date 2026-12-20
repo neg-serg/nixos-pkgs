@@ -21,6 +21,7 @@ in
   dnsglobe = rustSlim (pkgs.callPackage ./packages/dnsglobe { });
   duf = pkgs.callPackage ./packages/duf { };
   elio = rustSlim (pkgs.callPackage ./packages/elio { });
+  evangelion-gtk-theme = pkgs.callPackage ./packages/evangelion-gtk-theme { };
   exo = pkgs.callPackage ./packages/exo { exo-src = inputs.exo; };
   figcraft = rustSlim (pkgs.callPackage ./packages/figcraft { });
   flight-gtk-theme = pkgs.callPackage ./packages/flight-gtk-theme { };

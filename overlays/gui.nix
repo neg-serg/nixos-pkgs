@@ -21,6 +21,7 @@ in
   # Some downstream overlays add qtutils to PATH wrapping; disable that.
   hyprland = prev.hyprland.override { wrapRuntimeDeps = false; };
   andromeda-gtk-theme = callPkg (../packages/andromeda-gtk-theme) { };
+  evangelion-gtk-theme = callPkg (../packages/evangelion-gtk-theme) { };
   flight-gtk-theme = callPkg (../packages/flight-gtk-theme) { };
   oldschool-pc-font-pack = callPkg (../packages/oldschool-pc-font-pack) { };
   wl = callPkg (../packages/wl) { };
