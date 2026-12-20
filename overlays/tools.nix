@@ -62,5 +62,8 @@ in
     # Nmap front-end (31 modules, 459 scan profiles), patched for XDG state
     sandmap = callPkg (packagesRoot + "/sandmap") { };
 
+    # Secrets scanner for source code, git history and binaries
+    titus = callPkg (packagesRoot + "/titus") { };
+
   };
 }
