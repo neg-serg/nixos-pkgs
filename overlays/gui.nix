@@ -43,5 +43,6 @@ in
 
   neg = {
     evangelion-gtk-theme = callPkg (../packages/evangelion-gtk-theme) { };
+    murglar = callPkg (../packages/murglar) { };
   };
 }
