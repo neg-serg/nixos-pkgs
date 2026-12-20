@@ -1,0 +1,77 @@
+{
+  lib,
+  rustPlatform,
+  fetchFromGitHub,
+  pkg-config,
+  expat,
+  fontconfig,
+  freetype,
+  libGL,
+  libxkbcommon,
+  wayland,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+}:
+# The pinned nixpkgs carries 0.2.1; this recipe packages 0.3.0 (egui 0.38 and
+# the dependency security fixes) until that pin ships the release.
+rustPlatform.buildRustPackage (finalAttrs: {
+  pname = "pinentry-egui";
+  version = "0.3.0";
+
+  strictDeps = true;
+  __structuredAttrs = true;
+
+  src = fetchFromGitHub {
+    owner = "dsociative";
+    repo = "pinentry-egui";
+    rev = "v${finalAttrs.version}";
+    hash = "sha256-ksV1JOE7KuKH3G4NrDxDGxUwtXQ0cfMlu3on1vxagiU=";
+  };
+
+  cargoHash = "sha256-ssTeHIOJ3czHxU6WSyLL66zrKIzMSl+FJXKz0dHZOAQ=";
+
+  nativeBuildInputs = [ pkg-config ];
+
+  buildInputs = [
+    expat
+    fontconfig
+    freetype
+    libGL
+    libxkbcommon
+    wayland
+    libx11
+    libxcursor
+    libxi
+    libxrandr
+  ];
+
+  postInstall = ''
+    # This is a requirement for gpg-agent and yubikey-agent.
+    ln -s $out/bin/pinentry-egui $out/bin/pinentry
+  '';
+
+  postFixup = ''
+    patchelf $out/bin/pinentry-egui \
+      --add-rpath ${
+        lib.makeLibraryPath [
+          libGL
+          libxkbcommon
+          wayland
+        ]
+      }
+  '';
+
+  meta = {
+    description = "Modern, native Wayland pinentry implementation for GPG using egui";
+    homepage = "https://github.com/dsociative/pinentry-egui";
+    license = with lib.licenses; [
+      mit
+      asl20
+    ];
+    maintainers = [ ];
+    mainProgram = "pinentry-egui";
+    platforms = lib.platforms.linux;
+  };
+})

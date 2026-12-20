@@ -61,6 +61,7 @@ in
   oryx = pkgs.callPackage ./packages/oryx { };
   ouch = pkgs.callPackage ./packages/ouch { };
   palettum = pkgs.callPackage ./packages/palettum { };
+  pinentry-egui = pkgs.callPackage ./packages/pinentry-egui { };
   proteinview = pkgs.callPackage ./packages/proteinview { };
   proxypilot = pkgs.callPackage ./packages/proxypilot { };
   pw-audioshare = rustSlim (pkgs.callPackage ./packages/pw-audioshare { });
