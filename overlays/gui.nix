@@ -44,5 +44,6 @@ in
   neg = {
     evangelion-gtk-theme = callPkg (../packages/evangelion-gtk-theme) { };
     murglar = callPkg (../packages/murglar) { };
+    pinentry-egui = callPkg (../packages/pinentry-egui) { };
   };
 }
