@@ -50,6 +50,7 @@ in
   llama-cpp-qwen4 = pkgs.callPackage ./packages/llama-cpp-qwen4 { };
   lsfg-vk = pkgs.callPackage ./packages/lsfg-vk { };
   matugen-themes = pkgs.callPackage ./packages/matugen-themes { };
+  murglar = pkgs.callPackage ./packages/murglar { };
   neru = pkgs.callPackage ./packages/neru { };
   niri-screen-time = pkgs.callPackage ./packages/niri-screen-time { };
   nixard = pkgs.callPackage ./packages/nixard { };
