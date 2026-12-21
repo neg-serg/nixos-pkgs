@@ -64,6 +64,7 @@ in
   pinentry-egui = pkgs.callPackage ./packages/pinentry-egui { };
   proteinview = pkgs.callPackage ./packages/proteinview { };
   proxypilot = pkgs.callPackage ./packages/proxypilot { };
+  pulsr = pkgs.callPackage ./packages/pulsr { };
   pw-audioshare = rustSlim (pkgs.callPackage ./packages/pw-audioshare { });
   pycamilladsp = pkgs.callPackage ./packages/pycamilladsp { };
   pycamilladsp-plot = pkgs.callPackage ./packages/pycamilladsp-plot { };
