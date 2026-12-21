@@ -65,5 +65,8 @@ in
     # Secrets scanner for source code, git history and binaries
     titus = callPkg (packagesRoot + "/titus") { };
 
+    # Terminal ridge visualiser for the computer's audio output
+    pulsr = callPkg (packagesRoot + "/pulsr") { };
+
   };
 }
