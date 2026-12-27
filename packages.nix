@@ -62,6 +62,7 @@ in
   oryx = pkgs.callPackage ./packages/oryx { };
   ouch = pkgs.callPackage ./packages/ouch { };
   palettum = pkgs.callPackage ./packages/palettum { };
+  periodic-table-cli = pkgs.callPackage ./packages/periodic-table-cli { };
   pinentry-egui = pkgs.callPackage ./packages/pinentry-egui { };
   proteinview = pkgs.callPackage ./packages/proteinview { };
   proxypilot = pkgs.callPackage ./packages/proxypilot { };
