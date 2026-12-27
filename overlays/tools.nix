@@ -68,5 +68,8 @@ in
     # Terminal ridge visualiser for the computer's audio output
     pulsr = callPkg (packagesRoot + "/pulsr") { };
 
+    # C23/C++23 compiler with its own runtime and standard library
+    ftlc = callPkg (packagesRoot + "/ftlc") { };
+
   };
 }
