@@ -24,6 +24,12 @@ stdenv.mkDerivation rec {
     "format"
   ];
 
+  # PCM/IRQ subset from Schroedingers-Cat/snd-hdspe PR #12/#14 (no NO_PERIOD_WAKEUP or FloatFmt):
+  # live RD_STATUS0 pointer and init status0, live-pointer reset on START, skip unchanged LAT
+  # writes and buffer_size notify, LAT=7 returns 32 (not 64 << -1), zero playback DMA before
+  # enabling channels, lock MIDI IRQ WR_CONTROL writes, irqsave trigger lock (threadirqs).
+  patches = [ ./live-pointer-reset.patch ];
+
   # Fix for kernel >= 6.8: pci_set_dma_mask / pci_set_consistent_dma_mask removed
   postPatch = ''
     substituteInPlace sound/pci/hdsp/hdspe/hdspe_core.c \
@@ -44,9 +50,13 @@ stdenv.mkDerivation rec {
     # card's 2-second status poll floods the kernel log: "polling timeout
     # expired" plus a control get/put trace, ~200 lines per session. Undefine
     # it — the callsites stay in the module and can be re-enabled at runtime
-    # via /proc/dynamic_debug/control (module=snd_hdspe +p).
+    # via /proc/dynamic_debug/control (module=snd_hdspe +p). The Makefile also
+    # passes -DDEBUG on the command line, which overrides the header; drop that
+    # flag while keeping -DCONFIG_SND_DEBUG (/proc/asound/card0/debug stays).
     sed -i -E 's|^#define DEBUG$|/* #define DEBUG */|' \
       sound/pci/hdsp/hdspe/hdspe_core.h
+    substituteInPlace Makefile \
+      --replace-fail 'EXTRA_CFLAGS += -DDEBUG -DCONFIG_SND_DEBUG' 'EXTRA_CFLAGS += -DCONFIG_SND_DEBUG'
   '';
 
   buildPhase = ''

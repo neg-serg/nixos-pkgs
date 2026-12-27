@@ -1,0 +1,176 @@
+diff --git a/sound/pci/hdsp/hdspe/hdspe_core.c b/sound/pci/hdsp/hdspe/hdspe_core.c
+index 4ab9545..36db452 100644
+--- a/sound/pci/hdsp/hdspe/hdspe_core.c
++++ b/sound/pci/hdsp/hdspe/hdspe_core.c
+@@ -105,6 +105,7 @@ MODULE_DEVICE_TABLE(pci, snd_hdspe_ids);
+ static irqreturn_t snd_hdspe_interrupt(int irq, void *dev_id)
+ {
+ 	struct hdspe *hdspe = (struct hdspe *) dev_id;
++	unsigned long flags;
+ 	int i, audio, midi, schedule = 0;
+ 
+ 	hdspe->reg.status0 = hdspe_read_status0_nocache(hdspe);
+@@ -159,6 +160,7 @@ static irqreturn_t snd_hdspe_interrupt(int irq, void *dev_id)
+ 	}
+ 
+ 	if (midi) {
++		spin_lock_irqsave(&hdspe->lock, flags);
+ 		schedule = 0;
+ 		for (i = 0; i < hdspe->midiPorts; i++) {
+ 			if ((hdspe_read(hdspe,
+@@ -172,10 +174,12 @@ static irqreturn_t snd_hdspe_interrupt(int irq, void *dev_id)
+ 			}
+ 		}
+ 
+-		if (schedule) {
++		if (schedule)
+ 			hdspe_write_control(hdspe);
++		spin_unlock_irqrestore(&hdspe->lock, flags);
++
++		if (schedule)
+ 			queue_work(system_highpri_wq, &hdspe->midi_work);
+-		}
+ 	}
+ 	
+ 	return IRQ_HANDLED;
+@@ -286,7 +290,7 @@ static int hdspe_init(struct hdspe* hdspe)
+ 	default            : snd_BUG();
+ 	}
+ 
+-	hdspe_read_status0_nocache(hdspe);          // init reg.status0
++	hdspe->reg.status0 = hdspe_read_status0_nocache(hdspe); // init reg.status0
+ 	hdspe_write_internal_pitch(hdspe, 1000000); // init reg.pll_freq
+ 
+ 	// Set the channel map according the initial speed mode */
+diff --git a/sound/pci/hdsp/hdspe/hdspe_pcm.c b/sound/pci/hdsp/hdspe/hdspe_pcm.c
+index f23ec26..755218a 100644
+--- a/sound/pci/hdsp/hdspe/hdspe_pcm.c
++++ b/sound/pci/hdsp/hdspe/hdspe_pcm.c
+@@ -95,7 +95,7 @@ static inline bool hdspe_is_raydat_or_aio(struct hdspe *hdspe)
+ /* return period size in samples per period */
+ u32 hdspe_period_size(struct hdspe *hdspe)
+ {
+-	int n = hdspe->reg.control.common.LAT;
++	unsigned int n = hdspe->reg.control.common.LAT;
+ 
+ 	/* Special case for new RME cards with 32 samples period size.
+ 	 * The three latency bits in the control register
+@@ -105,9 +105,9 @@ u32 hdspe_period_size(struct hdspe *hdspe)
+ 	 * it corresponds to 32 samples.
+ 	 */
+ 	if ((7 == n) && hdspe_is_raydat_or_aio(hdspe))
+-		n = -1;
++		return 32;
+ 
+-	return 64 << n; // 1 << (n + 6);
++	return 64U << n; // 1 << (n + 6);
+ }
+ 
+ /* Sets hdspe->period_size and hdspe->hw_buffer_size according to the
+@@ -121,9 +121,8 @@ static void hdspe_set_period_size(struct hdspe* hdspe)
+ 
+ static int hdspe_set_interrupt_interval(struct hdspe *hdspe, unsigned int frames)
+ {
+-	int n;
+-
+-	spin_lock_irq(&hdspe->lock);
++	unsigned int n;
++	bool changed = false;
+ 
+ 	if (32 == frames) {
+ 		/* Special case for new RME cards like RayDAT/AIO which
+@@ -146,24 +145,31 @@ static int hdspe_set_interrupt_interval(struct hdspe *hdspe, unsigned int frames
+ 		}
+ 	}
+ 
+-	hdspe->reg.control.common.LAT = n;
+-	hdspe_write_control(hdspe);
+-
+-	hdspe_set_period_size(hdspe);
+-
++	spin_lock_irq(&hdspe->lock);
++	if (hdspe->reg.control.common.LAT != n) {
++		hdspe->reg.control.common.LAT = n;
++		hdspe_write_control(hdspe);
++		hdspe_set_period_size(hdspe);
++		changed = true;
++	}
+ 	spin_unlock_irq(&hdspe->lock);
+ 
+-	snd_ctl_notify(hdspe->card, SNDRV_CTL_EVENT_MASK_VALUE,
+-		       hdspe->cid.buffer_size);
+-	
++	if (changed)
++		snd_ctl_notify(hdspe->card, SNDRV_CTL_EVENT_MASK_VALUE,
++			       hdspe->cid.buffer_size);
++
+ 	return 0;
+ }
+ 
+-/* Return hardware buffer pointer in samples (always 4 bytes) */
++/* Return hardware buffer pointer in samples (always 4 bytes). Read the
++ * status register live: the IRQ-cached copy only advances once per period
++ * and stays frozen when IRQ delivery stops. */
+ snd_pcm_uframes_t hdspe_hw_pointer(struct hdspe *hdspe)
+ {
+-	/* (BUF_PTR << 6) bytes / 4 bytes per sample */
+-	return ((le16_to_cpu(hdspe->reg.status0.common.BUF_PTR)) << 4)
++	union hdspe_status0_reg status0 = hdspe_read_status0_nocache(hdspe);
++
++	/* Bits 15..6 hold 64-byte steps; >>2 converts to 4-byte samples. */
++	return ((le32_to_cpu(status0.raw) & 0xFFC0U) >> 2)
+ 		& (hdspe->hw_buffer_size - 1);
+ }
+ 
+@@ -256,7 +262,9 @@ static int snd_hdspe_reset(struct snd_pcm_substream *substream)
+ 	else
+ 		other = hdspe->playback_substream;
+ 
+-	if (hdspe->running)
++	/* START stays asserted and DMA runs continuously: seed hw_ptr from the
++	 * live hardware position, never 0 or an IRQ-stale snapshot. */
++	if (hdspe->reg.control.common.START)
+ 		runtime->status->hw_ptr = hdspe_hw_pointer(hdspe);
+ 	else
+ 		runtime->status->hw_ptr = 0;
+@@ -377,6 +385,10 @@ static int snd_hdspe_hw_params(struct snd_pcm_substream *substream,
+ 	}
+ 
+ 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
++		/* Clear DMA memory before enabling channels so continuous DMA never
++		 * plays stale bytes from reused pages. */
++		memset(substream->runtime->dma_area, 0, HDSPE_DMA_AREA_BYTES);
++
+ 		/* Enable only the required DMA channels. */
+ 		for (i = 0; i < params_channels(params); ++i) {
+ 			int c = hdspe->channel_map_out[i];
+@@ -531,9 +543,10 @@ static int snd_hdspe_trigger(struct snd_pcm_substream *substream, int cmd)
+ {
+ 	struct hdspe *hdspe = snd_pcm_substream_chip(substream);
+ 	struct snd_pcm_substream *other;
++	unsigned long flags;
+ 	int running;
+ 
+-	spin_lock(&hdspe->lock);
++	spin_lock_irqsave(&hdspe->lock, flags);
+ 	running = hdspe->running;
+ 	switch (cmd) {
+ 	case SNDRV_PCM_TRIGGER_START:
+@@ -544,7 +557,7 @@ static int snd_hdspe_trigger(struct snd_pcm_substream *substream, int cmd)
+ 		break;
+ 	default:
+ 		snd_BUG();
+-		spin_unlock(&hdspe->lock);
++		spin_unlock_irqrestore(&hdspe->lock, flags);
+ 		return -EINVAL;
+ 	}
+ 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+@@ -585,7 +598,7 @@ _ok:
+ 	else if (hdspe->running && !running)
+ 		hdspe_stop_audio(hdspe);
+ 	hdspe->running = running;
+-	spin_unlock(&hdspe->lock);
++	spin_unlock_irqrestore(&hdspe->lock, flags);
+ 
+ 	snd_ctl_notify(hdspe->card, SNDRV_CTL_EVENT_MASK_VALUE,
+ 		       hdspe->cid.running);
