@@ -71,5 +71,8 @@ in
     # C23/C++23 compiler with its own runtime and standard library
     ftlc = callPkg (packagesRoot + "/ftlc") { };
 
+    # Interactive Periodic Table of Elements for the terminal
+    periodic-table-cli = callPkg (packagesRoot + "/periodic-table-cli") { };
+
   };
 }
