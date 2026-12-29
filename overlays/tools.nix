@@ -74,5 +74,7 @@ in
     # Interactive Periodic Table of Elements for the terminal
     periodic-table-cli = callPkg (packagesRoot + "/periodic-table-cli") { };
 
+    # Browser agent and CDP automation CLI (on-demand via nix-apps)
+    browser-use = callPkg (packagesRoot + "/browser-use") { };
   };
 }
