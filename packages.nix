@@ -15,6 +15,7 @@ in
   atrium = pkgs.callPackage ./packages/atrium { };
   audio-cpp = pkgs.callPackage ./packages/audio-cpp { };
   brrtfetch = pkgs.callPackage ./packages/brrtfetch { };
+  browser-use = pkgs.callPackage ./packages/browser-use { };
   camillaeq = pkgs.callPackage ./packages/camillaeq { };
   camillagui = pkgs.callPackage ./packages/camillagui { };
   craft-anything = rustSlim (pkgs.callPackage ./packages/craft-anything { });
