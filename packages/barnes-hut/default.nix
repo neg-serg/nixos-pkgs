@@ -7,10 +7,10 @@
   wayland,
   wayland-protocols,
   libxkbcommon,
-  libX11,
-  libXcursor,
-  libXi,
-  libXrandr,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
   libxcb,
   vulkan-loader,
 }:
@@ -43,10 +43,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     wayland
     wayland-protocols
     libxkbcommon
-    libX11
-    libXcursor
-    libXi
-    libXrandr
+    libx11
+    libxcursor
+    libxi
+    libxrandr
     libxcb
     vulkan-loader
   ];
@@ -60,10 +60,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
           vulkan-loader
           libxkbcommon
           wayland
-          libX11
-          libXcursor
-          libXi
-          libXrandr
+          libx11
+          libxcursor
+          libxi
+          libxrandr
           libxcb
         ]
       }:/run/opengl-driver/lib" \
