@@ -14,6 +14,7 @@ in
   andromeda-gtk-theme = pkgs.callPackage ./packages/andromeda-gtk-theme { };
   atrium = pkgs.callPackage ./packages/atrium { };
   audio-cpp = pkgs.callPackage ./packages/audio-cpp { };
+  barnes-hut = pkgs.callPackage ./packages/barnes-hut { };
   brrtfetch = pkgs.callPackage ./packages/brrtfetch { };
   browser-use = pkgs.callPackage ./packages/browser-use { };
   camillaeq = pkgs.callPackage ./packages/camillaeq { };
