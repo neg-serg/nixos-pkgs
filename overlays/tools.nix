@@ -76,5 +76,8 @@ in
 
     # Browser agent and CDP automation CLI (on-demand via nix-apps)
     browser-use = callPkg (packagesRoot + "/browser-use") { };
+
+    # Barnes-Hut N-body gravity simulation (wgpu/Vulkan GUI, on-demand)
+    barnes-hut = callPkg (packagesRoot + "/barnes-hut") { };
   };
 }
