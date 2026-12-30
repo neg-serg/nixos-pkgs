@@ -31,6 +31,9 @@ in
   flight-gtk-theme = pkgs.callPackage ./packages/flight-gtk-theme { };
   flow = pkgs.callPackage ./packages/flow { };
   ftlc = pkgs.callPackage ./packages/ftlc { };
+  gcr-prompter-egui = pkgs.callPackage ./packages/gcr-prompter-egui {
+    pinentryEgui = pkgs.neg.pinentry-egui;
+  };
   geekbench-ai = pkgs.callPackage ./packages/geekbench-ai { };
   gituserchrome = pkgs.callPackage ./packages/gituserchrome { };
   gloview = hyprlandPlugins.gloview;
