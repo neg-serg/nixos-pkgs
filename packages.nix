@@ -105,6 +105,7 @@ in
   ttf-code2002 = pkgs.callPackage ./packages/ttf-code { variant = "ttf-code2002"; };
   ttf-code20x3 = pkgs.callPackage ./packages/ttf-code { variant = "ttf-code20x3"; };
   topowall = rustSlim (pkgs.callPackage ./packages/topowall { });
+  tubetui = pkgs.callPackage ./packages/tubetui { };
   tuigram = pkgs.callPackage ./packages/tuigram { };
   uutils-sort = pkgs.callPackage ./packages/uutils-sort { };
   vicinae = import ./packages/vicinae/override.nix pkgs;
