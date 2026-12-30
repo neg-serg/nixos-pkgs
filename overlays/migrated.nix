@@ -37,6 +37,7 @@ in
     uutils-sort = call "uutils-sort" { }; # uu_sort patched to compute ICU collation keys in parallel
     alkano-aio = call "alkano-aio" { }; # Alkano-aio cursor theme (XCursor + compiled hyprcursor assets)
     tubetui = call "tubetui" { }; # YouTube TUI (mpv/yt-dlp resolved from runtime PATH)
+    gcr-prompter-egui = call "gcr-prompter-egui" { pinentryEgui = call "pinentry-egui" { }; }; # GcrSystemPrompter backend driving pinentry-egui
   };
 
   # Patched herdr (nixpkgs package plus the tab-appearance patches): the same
