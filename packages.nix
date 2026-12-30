@@ -11,6 +11,7 @@ let
 in
 {
   albumdetails = pkgs.callPackage ./packages/albumdetails { };
+  alkano-aio = pkgs.callPackage ./packages/alkano-aio { };
   andromeda-gtk-theme = pkgs.callPackage ./packages/andromeda-gtk-theme { };
   atrium = pkgs.callPackage ./packages/atrium { };
   audio-cpp = pkgs.callPackage ./packages/audio-cpp { };
