@@ -28,7 +28,13 @@ stdenv.mkDerivation rec {
   # live RD_STATUS0 pointer and init status0, live-pointer reset on START, skip unchanged LAT
   # writes and buffer_size notify, LAT=7 returns 32 (not 64 << -1), zero playback DMA before
   # enabling channels, lock MIDI IRQ WR_CONTROL writes, irqsave trigger lock (threadirqs).
-  patches = [ ./live-pointer-reset.patch ];
+  # Also carries the IRQ handshake parity and review-fixes patches below.
+  # snd-hdspe-review-fixes runs at the end of postPatch because its context
+  # expects the timer API substitutions applied in this postPatch.
+  patches = [
+    ./live-pointer-reset.patch
+    ./snd-hdspe-irq-handshake.patch
+  ];
 
   # Fix for kernel >= 6.8: pci_set_dma_mask / pci_set_consistent_dma_mask removed
   postPatch = ''
@@ -57,6 +63,7 @@ stdenv.mkDerivation rec {
       sound/pci/hdsp/hdspe/hdspe_core.h
     substituteInPlace Makefile \
       --replace-fail 'EXTRA_CFLAGS += -DDEBUG -DCONFIG_SND_DEBUG' 'EXTRA_CFLAGS += -DCONFIG_SND_DEBUG'
+    patch -p1 --batch --fuzz=0 < ${./snd-hdspe-review-fixes.patch}
   '';
 
   buildPhase = ''
