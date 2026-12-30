@@ -14,16 +14,16 @@ let
     hash = "sha256-WCzzs+39VGrj4bEgs6uz2mhZU2BfICyC5ZKVr4jfp8U=";
   };
 
-  # The published tarball carries no lockfile, so the one beside this file was
-  # generated from it (`npm install --package-lock-only`) and is injected here.
-  # devDependencies are dropped from the manifest and the lockfile: the package
-  # ships its sources, `dontNpmBuild` has nothing to run, and the dev tree
-  # (typescript, eslint, @mtcute/test) would only bloat the dependency fetch.
+  # The published tarball carries no lockfile: the one beside this file was
+  # generated (`npm install --package-lock-only`) after dropping devDependencies
+  # and setting overrides.htmlparser2 = "^11.0.0". Override lifts domutils to
+  # >=4.1.0 (no 3.x backport for the Dec 2026 DoS advisories) together with the
+  # htmlparser2@11 domhandler 6 tree, avoiding mixed domhandler copies.
   src = runCommand "tuigram-src" { nativeBuildInputs = [ jq ]; } ''
     mkdir -p $out
     tar xzf ${tarball} -C $out --strip-components=1
     cp ${./package-lock.json} $out/package-lock.json
-    jq 'del(.devDependencies)' "$out/package.json" > "$out/package.json.tmp"
+    jq 'del(.devDependencies) | .overrides.htmlparser2 = "^11.0.0"' "$out/package.json" > "$out/package.json.tmp"
     mv "$out/package.json.tmp" "$out/package.json"
   '';
 in
@@ -42,7 +42,7 @@ buildNpmPackage {
 
   # Hash of the production dependency tree only (devDependencies are removed by
   # `src`); from `prefetch-npm-deps package-lock.json`.
-  npmDepsHash = "sha256-EIs9Svdo73Cg5/3a8iShtLL1n8wuXbdMhr/ZI63sVXQ=";
+  npmDepsHash = "sha256-jNoWUF7ytDVmtu7PT7gFh4erBFn8nM0YEIPC3Zku/BA=";
 
   meta = {
     description = "Terminal UI client for Telegram";
