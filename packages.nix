@@ -19,6 +19,7 @@ in
   browser-use = pkgs.callPackage ./packages/browser-use { };
   camillaeq = pkgs.callPackage ./packages/camillaeq { };
   camillagui = pkgs.callPackage ./packages/camillagui { };
+  consoleet-terminus = pkgs.callPackage ./packages/consoleet-terminus { };
   craft-anything = rustSlim (pkgs.callPackage ./packages/craft-anything { });
   dnsglobe = rustSlim (pkgs.callPackage ./packages/dnsglobe { });
   duf = pkgs.callPackage ./packages/duf { };
@@ -32,6 +33,7 @@ in
   geekbench-ai = pkgs.callPackage ./packages/geekbench-ai { };
   gituserchrome = pkgs.callPackage ./packages/gituserchrome { };
   gloview = hyprlandPlugins.gloview;
+  gost-fonts = pkgs.callPackage ./packages/gost-fonts { };
   hdspeconf = pkgs.callPackage ./packages/hdspeconf { };
   hy3 = hyprlandPlugins.hy3;
   hymission = hyprlandPlugins.hymission;
@@ -59,6 +61,7 @@ in
   nixard = pkgs.callPackage ./packages/nixard { };
   oaa = pkgs.callPackage ./packages/oaa-cli { };
   omniroute = pkgs.callPackage ./packages/omniroute { };
+  outfit = pkgs.callPackage ./packages/outfit { };
   oldschool-pc-font-pack = pkgs.callPackage ./packages/oldschool-pc-font-pack { };
   open-audio-analyzer = pkgs.callPackage ./packages/open-audio-analyzer { };
   oryx = pkgs.callPackage ./packages/oryx { };
@@ -74,6 +77,7 @@ in
   pycamilladsp-plot = pkgs.callPackage ./packages/pycamilladsp-plot { };
   rofi-config = pkgs.callPackage ./packages/rofi-config { };
   rustgis = pkgs.callPackage ./packages/rustgis { };
+  segoe-ui = pkgs.callPackage ./packages/segoe-ui { };
   sandmap = pkgs.callPackage ./packages/sandmap { };
   sidecar = pkgs.callPackage ./packages/sidecar { };
   skwd = pkgs.callPackage ./packages/skwd {
