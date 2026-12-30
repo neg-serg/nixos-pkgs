@@ -118,5 +118,9 @@ in
   ttf-code2001 = call "ttf-code" { variant = "ttf-code2001"; }; # Code2001 freeware font for Plane 1 (historic scripts)
   ttf-code2002 = call "ttf-code" { variant = "ttf-code2002"; }; # Code2002 freeware font for Plane 2 (rare CJK)
   ttf-code20x3 = call "ttf-code" { variant = "ttf-code20x3"; }; # Code20X3 freeware font for Plane 3 (CJK Ext G/H)
+  outfit = call "outfit" { }; # Outfit geometric sans-serif variable font
+  gost-fonts = call "gost-fonts" { }; # Russian engineering fonts (GOST type A/B and ISOCPEUR)
+  segoe-ui = call "segoe-ui" { }; # Segoe UI font family
+  consoleet-terminus = call "consoleet-terminus" { }; # Consoleet OpenType remakes of Terminus
   waylandar = call "waylandar" { inherit inputs; }; # standalone Quickshell calendar/dashboard with a Matugen theme
 }
