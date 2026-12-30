@@ -36,6 +36,7 @@ in
     tuigram = call "tuigram" { }; # Terminal UI Telegram client (npm package, Node 26 + node:ffi)
     uutils-sort = call "uutils-sort" { }; # uu_sort patched to compute ICU collation keys in parallel
     alkano-aio = call "alkano-aio" { }; # Alkano-aio cursor theme (XCursor + compiled hyprcursor assets)
+    tubetui = call "tubetui" { }; # YouTube TUI (mpv/yt-dlp resolved from runtime PATH)
   };
 
   # Patched herdr (nixpkgs package plus the tab-appearance patches): the same
